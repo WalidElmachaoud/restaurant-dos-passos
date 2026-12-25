@@ -11,6 +11,9 @@ interface SafeImageProps {
 export function SafeImage({ src, alt, fallbackLabel, className = '' }: SafeImageProps) {
   const [hasError, setHasError] = useState(false);
 
+  // Automatically fix root-relative paths for GitHub Pages
+  const fixedSrc = src.startsWith('/src/') ? `.${src}` : src;
+
   if (hasError) {
     return (
       <div
@@ -28,7 +31,7 @@ export function SafeImage({ src, alt, fallbackLabel, className = '' }: SafeImage
 
   return (
     <img
-      src={src}
+      src={fixedSrc}
       alt={alt}
       referrerPolicy="no-referrer"
       loading="lazy"
