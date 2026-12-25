@@ -1,0 +1,6 @@
+{
+  "name": "Restaurant Dos Passos — Tanger",
+  "description": "Restaurant de poissons frais et fruits de mer au Port de Pêche Artisanale de Tanger. Découvrez la carte du jour et réservez votre table en ligne.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

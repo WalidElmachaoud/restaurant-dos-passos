@@ -1,0 +1,359 @@
+{
+  "entities": {
+    "Reservation": {
+      "title": "Reservation",
+      "description": "Table reservation record for Restaurant Dos Passos in Tangier.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the authenticated guest or manager who created the reservation."
+        },
+        "guestName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Full name of the guest."
+        },
+        "guestPhone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 24,
+          "pattern": "^[+0-9\\s\\-()]{8,24}$",
+          "description": "Contact phone number of the guest."
+        },
+        "guestEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120,
+          "description": "Contact email address of the guest."
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Reservation date in YYYY-MM-DD format."
+        },
+        "mealService": {
+          "type": "string",
+          "enum": ["dejeuner", "diner"],
+          "description": "Dining service period."
+        },
+        "timeSlot": {
+          "type": "string",
+          "enum": ["12:30", "13:15", "14:00", "15:00", "19:30", "20:15", "21:00", "21:45"],
+          "description": "Selected arrival time slot matching mealService."
+        },
+        "partySize": {
+          "type": "integer",
+          "description": "Number of guests (1 to 24)."
+        },
+        "seatingArea": {
+          "type": "string",
+          "enum": ["terrasse_port", "salle_interieure", "comptoir_peche"],
+          "description": "Preferred seating zone at the restaurant."
+        },
+        "specialRequests": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional dietary notes, allergies, or fresh fish preferences."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "cancelled", "completed"],
+          "description": "Lifecycle status of the reservation."
+        },
+        "confirmationCode": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 12,
+          "pattern": "^DP-[A-Z0-9]{4,8}$",
+          "description": "Human-readable reservation reference code."
+        },
+        "slotKey": {
+          "type": "string",
+          "minLength": 15,
+          "maxLength": 20,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}_\\d{4}$",
+          "description": "Reference key linking to the slotAvailability document."
+        },
+        "tableNumber": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Optional assigned physical table label (set by manager)."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["web", "phone", "whatsapp", "walk_in"],
+          "description": "Optional booking origin channel."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-validated creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-validated last update timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "guestName",
+        "guestPhone",
+        "guestEmail",
+        "date",
+        "mealService",
+        "timeSlot",
+        "partySize",
+        "seatingArea",
+        "specialRequests",
+        "status",
+        "confirmationCode",
+        "slotKey",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SlotAvailability": {
+      "title": "SlotAvailability",
+      "description": "Non-PII table occupancy counter and optional block flag per date and time slot.",
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "timeSlot": {
+          "type": "string",
+          "enum": ["12:30", "13:15", "14:00", "15:00", "19:30", "20:15", "21:00", "21:45"]
+        },
+        "bookedTables": {
+          "type": "integer"
+        },
+        "maxTables": {
+          "type": "integer"
+        },
+        "isBlocked": {
+          "type": "boolean",
+          "description": "Optional manual closure flag set by a manager without altering bookedTables."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["date", "timeSlot", "bookedTables", "maxTables", "updatedAt"]
+    },
+    "RestaurantSettings": {
+      "title": "RestaurantSettings",
+      "description": "Publicly readable restaurant reservation capacity and service configuration.",
+      "type": "object",
+      "properties": {
+        "maxTablesPerSlot": {
+          "type": "integer",
+          "description": "Maximum reservable tables per time slot (1 to 50)."
+        },
+        "maxPartySize": {
+          "type": "integer",
+          "description": "Maximum guests per online booking (1 to 24)."
+        },
+        "bookingOpen": {
+          "type": "boolean",
+          "description": "Master switch for accepting new online bookings."
+        },
+        "lunchOpen": {
+          "type": "boolean",
+          "description": "Whether lunch service accepts online bookings."
+        },
+        "dinnerOpen": {
+          "type": "boolean",
+          "description": "Whether dinner service accepts online bookings."
+        },
+        "noticeFr": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "noticeEn": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "noticeEs": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "noticeAr": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "maxTablesPerSlot",
+        "maxPartySize",
+        "bookingOpen",
+        "lunchOpen",
+        "dinnerOpen",
+        "noticeFr",
+        "noticeEn",
+        "noticeEs",
+        "noticeAr",
+        "updatedAt"
+      ]
+    },
+    "DailyCatchItem": {
+      "title": "DailyCatchItem",
+      "description": "Live catch-of-the-day display entry managed by the restaurant kitchen/admin.",
+      "type": "object",
+      "properties": {
+        "speciesFr": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "speciesEn": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "speciesEs": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "speciesAr": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "originFr": { "type": "string", "maxLength": 80 },
+        "originEn": { "type": "string", "maxLength": 80 },
+        "originEs": { "type": "string", "maxLength": 80 },
+        "originAr": { "type": "string", "maxLength": 80 },
+        "preparationFr": { "type": "string", "maxLength": 120 },
+        "preparationEn": { "type": "string", "maxLength": 120 },
+        "preparationEs": { "type": "string", "maxLength": 120 },
+        "preparationAr": { "type": "string", "maxLength": 120 },
+        "priceMad": { "type": "integer" },
+        "unit": { "type": "string", "enum": ["piece", "portion", "kg"] },
+        "status": { "type": "string", "enum": ["available", "limited", "sold_out"] },
+        "sortOrder": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "speciesFr",
+        "speciesEn",
+        "speciesEs",
+        "speciesAr",
+        "originFr",
+        "originEn",
+        "originEs",
+        "originAr",
+        "preparationFr",
+        "preparationEn",
+        "preparationEs",
+        "preparationAr",
+        "priceMad",
+        "unit",
+        "status",
+        "sortOrder",
+        "updatedAt"
+      ]
+    },
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "Full restaurant menu dish managed live from the admin dashboard (zero PII).",
+      "type": "object",
+      "properties": {
+        "nameFr": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "nameEn": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "nameEs": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "nameAr": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "descriptionFr": { "type": "string", "maxLength": 260 },
+        "descriptionEn": { "type": "string", "maxLength": 260 },
+        "descriptionEs": { "type": "string", "maxLength": 260 },
+        "descriptionAr": { "type": "string", "maxLength": 260 },
+        "noteFr": { "type": "string", "maxLength": 60 },
+        "noteEn": { "type": "string", "maxLength": 60 },
+        "noteEs": { "type": "string", "maxLength": 60 },
+        "noteAr": { "type": "string", "maxLength": 60 },
+        "category": { "type": "string", "enum": ["fritures", "grilles", "paellas", "desserts"] },
+        "priceMad": { "type": "integer" },
+        "glutenFree": { "type": "boolean" },
+        "shareable": { "type": "boolean" },
+        "available": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "nameFr",
+        "nameEn",
+        "nameEs",
+        "nameAr",
+        "descriptionFr",
+        "descriptionEn",
+        "descriptionEs",
+        "descriptionAr",
+        "noteFr",
+        "noteEn",
+        "noteEs",
+        "noteAr",
+        "category",
+        "priceMad",
+        "glutenFree",
+        "shareable",
+        "available",
+        "sortOrder",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized restaurant manager record.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["manager"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/reservations/{reservationId}": {
+      "schema": { "$ref": "#/entities/Reservation" },
+      "description": "Guest reservations protected by owner and restaurant manager RBAC."
+    },
+    "/slotAvailability/{slotId}": {
+      "schema": { "$ref": "#/entities/SlotAvailability" },
+      "description": "Publicly readable, atomically updated table occupancy counters without PII."
+    },
+    "/restaurantSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/RestaurantSettings" },
+      "description": "Single global configuration document (/config) storing booking limits and daily notices."
+    },
+    "/dailyCatch/{catchId}": {
+      "schema": { "$ref": "#/entities/DailyCatchItem" },
+      "description": "Publicly readable fresh catch items updated by restaurant managers."
+    },
+    "/menuItems/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Publicly readable full menu dishes edited live by restaurant managers."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Manager registry for restaurant staff access."
+    }
+  }
+}

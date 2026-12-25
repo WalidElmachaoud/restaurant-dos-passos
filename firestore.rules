@@ -1,0 +1,335 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'walidelmachaoud@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isConsistentMealService(mealService, timeSlot) {
+      return (mealService == 'dejeuner' && timeSlot in ['12:30', '13:15', '14:00', '15:00']) ||
+             (mealService == 'diner' && timeSlot in ['19:30', '20:15', '21:00', '21:45']);
+    }
+
+    function isSlotNotBlocked(data) {
+      return !('isBlocked' in data) || data.isBlocked == false;
+    }
+
+    // --- Domain Validators ---
+    function isValidReservation(data) {
+      return data.keys().hasAll([
+          'userId', 'guestName', 'guestPhone', 'guestEmail',
+          'date', 'mealService', 'timeSlot', 'partySize',
+          'seatingArea', 'specialRequests', 'status',
+          'confirmationCode', 'slotKey', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'guestName', 'guestPhone', 'guestEmail',
+          'date', 'mealService', 'timeSlot', 'partySize',
+          'seatingArea', 'specialRequests', 'status',
+          'confirmationCode', 'slotKey', 'tableNumber', 'source',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.userId) &&
+        data.guestName is string && data.guestName.size() >= 2 && data.guestName.size() <= 80 &&
+        data.guestPhone is string && data.guestPhone.size() >= 8 && data.guestPhone.size() <= 24 &&
+        data.guestPhone.matches('^[+0-9\\s\\-()]{8,24}$') &&
+        data.guestEmail is string && data.guestEmail.size() >= 5 && data.guestEmail.size() <= 120 &&
+        data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.mealService in ['dejeuner', 'diner'] &&
+        data.timeSlot in ['12:30', '13:15', '14:00', '15:00', '19:30', '20:15', '21:00', '21:45'] &&
+        isConsistentMealService(data.mealService, data.timeSlot) &&
+        data.partySize is int && data.partySize >= 1 && data.partySize <= 24 &&
+        data.seatingArea in ['terrasse_port', 'salle_interieure', 'comptoir_peche'] &&
+        data.specialRequests is string && data.specialRequests.size() <= 300 &&
+        data.status in ['pending', 'confirmed', 'cancelled', 'completed'] &&
+        data.confirmationCode is string && data.confirmationCode.size() >= 7 && data.confirmationCode.size() <= 12 &&
+        data.confirmationCode.matches('^DP-[A-Z0-9]{4,8}$') &&
+        data.slotKey is string && data.slotKey.size() >= 15 && data.slotKey.size() <= 20 &&
+        data.slotKey.matches('^\\d{4}-\\d{2}-\\d{2}_\\d{4}$') &&
+        (!('tableNumber' in data) || (data.tableNumber is string && data.tableNumber.size() <= 16)) &&
+        (!('source' in data) || (data.source in ['web', 'phone', 'whatsapp', 'walk_in'])) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSlotAvailability(data) {
+      return data.keys().hasAll(['date', 'timeSlot', 'bookedTables', 'maxTables', 'updatedAt']) &&
+        data.keys().hasOnly(['date', 'timeSlot', 'bookedTables', 'maxTables', 'isBlocked', 'updatedAt']) &&
+        data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.timeSlot in ['12:30', '13:15', '14:00', '15:00', '19:30', '20:15', '21:00', '21:45'] &&
+        data.maxTables is int && data.maxTables >= 1 && data.maxTables <= 50 &&
+        data.bookedTables is int && data.bookedTables >= 0 && data.bookedTables <= data.maxTables &&
+        (!('isBlocked' in data) || data.isBlocked is bool) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRestaurantSettings(data) {
+      return data.keys().hasAll([
+          'maxTablesPerSlot', 'maxPartySize', 'bookingOpen', 'lunchOpen', 'dinnerOpen',
+          'noticeFr', 'noticeEn', 'noticeEs', 'noticeAr', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'maxTablesPerSlot', 'maxPartySize', 'bookingOpen', 'lunchOpen', 'dinnerOpen',
+          'noticeFr', 'noticeEn', 'noticeEs', 'noticeAr', 'updatedAt', 'updatedBy'
+        ]) &&
+        data.maxTablesPerSlot is int && data.maxTablesPerSlot >= 1 && data.maxTablesPerSlot <= 50 &&
+        data.maxPartySize is int && data.maxPartySize >= 1 && data.maxPartySize <= 24 &&
+        data.bookingOpen is bool &&
+        data.lunchOpen is bool &&
+        data.dinnerOpen is bool &&
+        data.noticeFr is string && data.noticeFr.size() <= 200 &&
+        data.noticeEn is string && data.noticeEn.size() <= 200 &&
+        data.noticeEs is string && data.noticeEs.size() <= 200 &&
+        data.noticeAr is string && data.noticeAr.size() <= 200 &&
+        (!('updatedBy' in data) || isValidId(data.updatedBy)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDailyCatch(data) {
+      return data.keys().hasAll([
+          'speciesFr', 'speciesEn', 'speciesEs', 'speciesAr',
+          'originFr', 'originEn', 'originEs', 'originAr',
+          'preparationFr', 'preparationEn', 'preparationEs', 'preparationAr',
+          'priceMad', 'unit', 'status', 'sortOrder', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'speciesFr', 'speciesEn', 'speciesEs', 'speciesAr',
+          'originFr', 'originEn', 'originEs', 'originAr',
+          'preparationFr', 'preparationEn', 'preparationEs', 'preparationAr',
+          'priceMad', 'unit', 'status', 'sortOrder', 'updatedAt'
+        ]) &&
+        data.speciesFr is string && data.speciesFr.size() >= 2 && data.speciesFr.size() <= 80 &&
+        data.speciesEn is string && data.speciesEn.size() >= 2 && data.speciesEn.size() <= 80 &&
+        data.speciesEs is string && data.speciesEs.size() >= 2 && data.speciesEs.size() <= 80 &&
+        data.speciesAr is string && data.speciesAr.size() >= 2 && data.speciesAr.size() <= 80 &&
+        data.originFr is string && data.originFr.size() <= 80 &&
+        data.originEn is string && data.originEn.size() <= 80 &&
+        data.originEs is string && data.originEs.size() <= 80 &&
+        data.originAr is string && data.originAr.size() <= 80 &&
+        data.preparationFr is string && data.preparationFr.size() <= 120 &&
+        data.preparationEn is string && data.preparationEn.size() <= 120 &&
+        data.preparationEs is string && data.preparationEs.size() <= 120 &&
+        data.preparationAr is string && data.preparationAr.size() <= 120 &&
+        data.priceMad is int && data.priceMad >= 1 && data.priceMad <= 5000 &&
+        data.unit in ['piece', 'portion', 'kg'] &&
+        data.status in ['available', 'limited', 'sold_out'] &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 100 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMenuItem(data) {
+      return data.keys().hasAll([
+          'nameFr', 'nameEn', 'nameEs', 'nameAr',
+          'descriptionFr', 'descriptionEn', 'descriptionEs', 'descriptionAr',
+          'noteFr', 'noteEn', 'noteEs', 'noteAr',
+          'category', 'priceMad', 'glutenFree', 'shareable', 'available',
+          'sortOrder', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'nameFr', 'nameEn', 'nameEs', 'nameAr',
+          'descriptionFr', 'descriptionEn', 'descriptionEs', 'descriptionAr',
+          'noteFr', 'noteEn', 'noteEs', 'noteAr',
+          'category', 'priceMad', 'glutenFree', 'shareable', 'available',
+          'sortOrder', 'updatedAt'
+        ]) &&
+        data.nameFr is string && data.nameFr.size() >= 2 && data.nameFr.size() <= 100 &&
+        data.nameEn is string && data.nameEn.size() >= 2 && data.nameEn.size() <= 100 &&
+        data.nameEs is string && data.nameEs.size() >= 2 && data.nameEs.size() <= 100 &&
+        data.nameAr is string && data.nameAr.size() >= 2 && data.nameAr.size() <= 100 &&
+        data.descriptionFr is string && data.descriptionFr.size() <= 260 &&
+        data.descriptionEn is string && data.descriptionEn.size() <= 260 &&
+        data.descriptionEs is string && data.descriptionEs.size() <= 260 &&
+        data.descriptionAr is string && data.descriptionAr.size() <= 260 &&
+        data.noteFr is string && data.noteFr.size() <= 60 &&
+        data.noteEn is string && data.noteEn.size() <= 60 &&
+        data.noteEs is string && data.noteEs.size() <= 60 &&
+        data.noteAr is string && data.noteAr.size() <= 60 &&
+        data.category in ['fritures', 'grilles', 'paellas', 'desserts'] &&
+        data.priceMad is int && data.priceMad >= 1 && data.priceMad <= 5000 &&
+        data.glutenFree is bool &&
+        data.shareable is bool &&
+        data.available is bool &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 200 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'role', 'createdAt']) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+        data.role == 'manager' &&
+        data.createdAt is timestamp;
+    }
+
+    function slotMatchesReservationAfter(data) {
+      let slotAfter = getAfter(/databases/$(database)/documents/slotAvailability/$(data.slotKey)).data;
+      return slotAfter.date == data.date && slotAfter.timeSlot == data.timeSlot;
+    }
+
+    // --- Reservations Collection ---
+    match /reservations/{reservationId} {
+      allow get: if isVerifiedUser() && isValidId(reservationId) && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+
+      allow list: if isVerifiedUser() && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(reservationId) &&
+        isValidReservation(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        slotMatchesReservationAfter(incoming()) && (
+          (
+            isAdmin() &&
+            incoming().status in ['pending', 'confirmed']
+          ) || (
+            incoming().status == 'pending' &&
+            !('tableNumber' in incoming()) &&
+            (!('source' in incoming()) || incoming().source == 'web')
+          )
+        );
+
+      allow update: if isVerifiedUser() &&
+        isValidId(reservationId) &&
+        isValidReservation(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            existing().userId == request.auth.uid &&
+            !(existing().status in ['cancelled', 'completed']) && (
+              // Guest action: update specialRequests only
+              incoming().diff(existing()).affectedKeys().hasOnly(['specialRequests', 'updatedAt']) ||
+              // Guest action: cancel reservation
+              (
+                incoming().status == 'cancelled' &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              )
+            )
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(reservationId);
+    }
+
+    // --- Slot Availability Collection (Zero PII) ---
+    match /slotAvailability/{slotId} {
+      allow get: if isValidId(slotId);
+      allow list: if true;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(slotId) &&
+        isValidSlotAvailability(incoming()) &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            incoming().bookedTables == 1 &&
+            isSlotNotBlocked(incoming())
+          )
+        );
+
+      allow update: if isVerifiedUser() &&
+        isValidId(slotId) &&
+        isValidSlotAvailability(incoming()) &&
+        incoming().date == existing().date &&
+        incoming().timeSlot == existing().timeSlot &&
+        incoming().updatedAt == request.time && (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['bookedTables', 'maxTables', 'isBlocked', 'updatedAt'])
+          ) || (
+            incoming().maxTables == existing().maxTables &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['bookedTables', 'updatedAt']) && (
+              (
+                incoming().bookedTables == existing().bookedTables + 1 &&
+                isSlotNotBlocked(existing())
+              ) ||
+              incoming().bookedTables == existing().bookedTables - 1
+            )
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(slotId);
+    }
+
+    // --- Restaurant Global Settings (Zero PII, Single Doc: /config) ---
+    match /restaurantSettings/{settingId} {
+      allow get: if settingId == 'config';
+      allow list: if false;
+      allow create, update: if isAdmin() &&
+        settingId == 'config' &&
+        isValidRestaurantSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // --- Live Daily Catch Catalog (Zero PII) ---
+    match /dailyCatch/{catchId} {
+      allow get: if isValidId(catchId);
+      allow list: if true;
+      allow create, update: if isAdmin() &&
+        isValidId(catchId) &&
+        isValidDailyCatch(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(catchId);
+    }
+
+    // --- Full Menu Catalog (Zero PII) ---
+    match /menuItems/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+      allow create, update: if isAdmin() &&
+        isValidId(itemId) &&
+        isValidMenuItem(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(itemId);
+    }
+
+    // --- Admins Collection ---
+    match /admins/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (
+        request.auth.uid == userId || isAdmin()
+      );
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() &&
+        isValidId(userId) &&
+        isValidAdminUser(incoming()) &&
+        incoming().createdAt == request.time;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+  }
+}

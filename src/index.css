@@ -1,0 +1,543 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", "Amiri", "IBM Plex Sans Arabic", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "IBM Plex Sans Arabic", "Noto Sans Arabic", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  input,
+  textarea,
+  select,
+  [contenteditable="true"],
+  .allow-select {
+    user-select: text;
+    -webkit-user-select: text;
+    -webkit-touch-callout: default;
+  }
+
+  img {
+    -webkit-user-drag: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-serif);
+  }
+
+  html[lang="ar"] {
+    --font-serif: "Amiri", "IBM Plex Sans Arabic", "Noto Sans Arabic", Georgia, serif;
+    --font-sans: "IBM Plex Sans Arabic", "Noto Sans Arabic", system-ui, -apple-system, sans-serif;
+    font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
+  }
+}
+
+/* Preserve connected Arabic script ligatures & prevent cramped line-heights */
+html[lang="ar"] :not([dir="ltr"]) {
+  letter-spacing: 0 !important;
+}
+
+html[lang="ar"] h1,
+html[lang="ar"] h2,
+html[lang="ar"] h3,
+html[lang="ar"] .font-display {
+  font-family: "Amiri", "IBM Plex Sans Arabic", "Noto Sans Arabic", Georgia, serif;
+  line-height: 1.38 !important;
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+}
+
+html[lang="ar"] p,
+html[lang="ar"] blockquote,
+html[lang="ar"] dd {
+  line-height: 1.78;
+}
+
+/* --- Compositor-Only Marine & Fish Animations --- */
+@keyframes waveDrift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-25%, -2.5px, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes waveDriftReverse {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  50% {
+    transform: translate3d(-25%, 2.5px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes waveCrestShimmer {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(-25%, -3px, 0);
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+    opacity: 0.55;
+  }
+}
+
+@keyframes causticDrift {
+  0%, 100% {
+    transform: translate3d(-6%, 0, 0) skewX(-18deg);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translate3d(8%, -2px, 0) skewX(-12deg);
+    opacity: 0.55;
+  }
+}
+
+@keyframes tailWag {
+  0%, 100% {
+    transform: rotate(-13deg) scaleX(0.93);
+  }
+  50% {
+    transform: rotate(13deg) scaleX(1.06);
+  }
+}
+
+@keyframes finFlutter {
+  0%, 100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(10deg);
+  }
+}
+
+@keyframes fishSwimRight {
+  0% {
+    transform: translate3d(-14%, 3px, 0) rotate(2deg);
+    opacity: 0;
+  }
+  7% {
+    opacity: 1;
+  }
+  25% {
+    transform: translate3d(18%, -7px, 0) rotate(-3.5deg);
+  }
+  50% {
+    transform: translate3d(50%, 6px, 0) rotate(3.2deg);
+  }
+  75% {
+    transform: translate3d(82%, -6px, 0) rotate(-2.8deg);
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(114%, 1px, 0) rotate(1.5deg);
+    opacity: 0;
+  }
+}
+
+@keyframes fishSwimLeft {
+  0% {
+    transform: translate3d(114%, 1px, 0) scaleX(-1) rotate(2deg);
+    opacity: 0;
+  }
+  7% {
+    opacity: 1;
+  }
+  25% {
+    transform: translate3d(82%, 7px, 0) scaleX(-1) rotate(-3.2deg);
+  }
+  50% {
+    transform: translate3d(48%, -6px, 0) scaleX(-1) rotate(3deg);
+  }
+  75% {
+    transform: translate3d(16%, 5px, 0) scaleX(-1) rotate(-2.6deg);
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-14%, -2px, 0) scaleX(-1) rotate(1.5deg);
+    opacity: 0;
+  }
+}
+
+@keyframes fishLeapArc {
+  0%, 64% {
+    transform: translate3d(26%, 40px, 0) rotate(-38deg) scale(0.9);
+    opacity: 0;
+  }
+  70% {
+    transform: translate3d(32%, 14px, 0) rotate(-28deg) scale(0.98);
+    opacity: 0.95;
+  }
+  79% {
+    transform: translate3d(42%, -22px, 0) rotate(-2deg) scale(1.06);
+    opacity: 1;
+  }
+  87% {
+    transform: translate3d(52%, 4px, 0) rotate(28deg) scale(1);
+    opacity: 0.95;
+  }
+  94%, 100% {
+    transform: translate3d(59%, 44px, 0) rotate(42deg) scale(0.9);
+    opacity: 0;
+  }
+}
+
+@keyframes leapSplashDrop {
+  0%, 67% {
+    transform: translate3d(0, 8px, 0) scale(0.3);
+    opacity: 0;
+  }
+  73% {
+    transform: translate3d(var(--dx, -10px), -18px, 0) scale(1);
+    opacity: 0.85;
+  }
+  81% {
+    transform: translate3d(calc(var(--dx, -10px) * 1.45), 6px, 0) scale(0.4);
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes leapRippleRing {
+  0%, 66% {
+    transform: scaleX(0.2) scaleY(0.2);
+    opacity: 0;
+  }
+  72% {
+    transform: scaleX(1.1) scaleY(1);
+    opacity: 0.7;
+  }
+  84% {
+    transform: scaleX(2.4) scaleY(1.2);
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes bubbleRise {
+  0% {
+    transform: translate3d(0, 12px, 0) scale(0.55);
+    opacity: 0;
+  }
+  22% {
+    opacity: 0.75;
+  }
+  65% {
+    transform: translate3d(-5px, -18px, 0) scale(1.05);
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(4px, -36px, 0) scale(1.15);
+    opacity: 0;
+  }
+}
+
+@keyframes boatBob {
+  0%, 100% {
+    transform: translate3d(0, 0.5px, 0) rotate(-2.2deg);
+  }
+  50% {
+    transform: translate3d(0, -4.5px, 0) rotate(2.2deg);
+  }
+}
+
+@keyframes buoyBob {
+  0%, 100% {
+    transform: translate3d(0, 1px, 0) rotate(3deg);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0) rotate(-3deg);
+  }
+}
+
+@keyframes harborFishSwim {
+  0% {
+    transform: translate3d(-150px, 2px, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  35% {
+    transform: translate3d(10px, -5px, 0);
+  }
+  70% {
+    transform: translate3d(160px, 4px, 0);
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(295px, -1px, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes harborFishSwimReverse {
+  0% {
+    transform: translate3d(275px, 0px, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate3d(95px, -5px, 0);
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-145px, 3px, 0);
+    opacity: 0;
+  }
+}
+
+.animate-wave-slow {
+  animation: waveDrift 20s linear infinite;
+  will-change: transform;
+}
+
+.animate-wave-medium {
+  animation: waveDriftReverse 13.5s linear infinite;
+  will-change: transform;
+}
+
+.animate-wave-fast {
+  animation: waveDrift 9.2s linear infinite;
+  will-change: transform;
+}
+
+.animate-wave-shimmer {
+  animation: waveCrestShimmer 9.2s linear infinite;
+  will-change: transform, opacity;
+}
+
+.animate-caustic-1 {
+  animation: causticDrift 9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-caustic-2 {
+  animation: causticDrift 12.5s ease-in-out infinite reverse;
+  will-change: transform, opacity;
+}
+
+.animate-tail-wag {
+  animation: tailWag 0.68s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: right center;
+  will-change: transform;
+}
+
+.animate-tail-wag-fast {
+  animation: tailWag 0.44s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: right center;
+  will-change: transform;
+}
+
+.animate-fin-flutter {
+  animation: finFlutter 1.15s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: right top;
+  will-change: transform;
+}
+
+.animate-fish-right-slow {
+  animation: fishSwimRight 19s linear infinite;
+  will-change: transform, opacity;
+}
+
+.animate-fish-right-fast {
+  animation: fishSwimRight 12.5s linear infinite;
+  will-change: transform, opacity;
+}
+
+.animate-fish-left-slow {
+  animation: fishSwimLeft 16.5s linear infinite;
+  will-change: transform, opacity;
+}
+
+.animate-fish-leap {
+  animation: fishLeapArc 9.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-leap-splash {
+  animation: leapSplashDrop 9.5s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-leap-ripple {
+  animation: leapRippleRing 9.5s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-bubble-1 {
+  animation: bubbleRise 3.2s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-bubble-2 {
+  animation: bubbleRise 4.1s ease-out infinite;
+  animation-delay: -1.4s;
+  will-change: transform, opacity;
+}
+
+.animate-bubble-3 {
+  animation: bubbleRise 3.6s ease-out infinite;
+  animation-delay: -2.5s;
+  will-change: transform, opacity;
+}
+
+.animate-harbor-fish {
+  animation: harborFishSwim 13s linear infinite;
+  will-change: transform, opacity;
+}
+
+.animate-harbor-fish-reverse {
+  animation: harborFishSwimReverse 16s linear infinite;
+  animation-delay: -6s;
+  will-change: transform, opacity;
+}
+
+.animate-boat-bob {
+  animation: boatBob 4.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform;
+}
+
+.animate-buoy-bob {
+  animation: buoyBob 3.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  will-change: transform;
+}
+
+/* --- Hero CTA Button Water Animation --- */
+@keyframes btnWaveFlow {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes btnWaveFlowReverse {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes btnWaterSheen {
+  0% {
+    transform: translate3d(-120%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.45;
+  }
+  55% {
+    opacity: 0.2;
+  }
+  70%, 100% {
+    transform: translate3d(260%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes btnBubbleRise {
+  0% {
+    transform: translate3d(0, 6px, 0) scale(0.5);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(2px, -26px, 0) scale(1);
+    opacity: 0;
+  }
+}
+
+.animate-btn-wave-front {
+  animation: btnWaveFlow 5.4s linear infinite;
+  will-change: transform;
+}
+
+.animate-btn-wave-back {
+  animation: btnWaveFlowReverse 8.2s linear infinite;
+  will-change: transform;
+}
+
+.animate-btn-water-sheen {
+  animation: btnWaterSheen 6.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-btn-bubble-1 {
+  animation: btnBubbleRise 3.2s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-btn-bubble-2 {
+  animation: btnBubbleRise 4.1s ease-out infinite;
+  animation-delay: -1.6s;
+  will-change: transform, opacity;
+}
+
+.animate-btn-bubble-3 {
+  animation: btnBubbleRise 3.6s ease-out infinite;
+  animation-delay: -2.4s;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
